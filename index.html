@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cloud Portfolio</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="#about" class="brand" id="nav-brand">Portfolio</a>
+            <nav class="nav-links">
+                <a href="#about">About</a>
+                <a href="#projects">Projects</a>
+                <a href="#contact">Contact</a>
+                <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme">Theme</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section id="about" class="section hero">
+            <div class="hero-top">
+                <div class="avatar" id="avatar">TE</div>
+                <div>
+                    <p class="eyebrow" id="hero-meta"></p>
+                    <h1 id="hero-name"></h1>
+                    <p class="role" id="hero-role"></p>
+                </div>
+            </div>
+
+            <p class="bio" id="hero-bio"></p>
+            <div class="skills" id="skills-list"></div>
+
+            <div class="notes-grid">
+                <article class="card note-card">
+                    <h3>Why GitHub Pages, Not a VM?</h3>
+                    <ul id="architecture-lines"></ul>
+                </article>
+                <article class="card note-card">
+                    <h3>Cost &amp; Clean-up</h3>
+                    <p id="cost-note"></p>
+                </article>
+            </div>
+        </section>
+
+        <section id="projects" class="section">
+            <div class="section-head">
+                <h2>Projects</h2>
+                <span class="badge" id="project-count">0 items</span>
+            </div>
+            <div class="projects-grid" id="projects-grid"></div>
+        </section>
+
+        <section id="contact" class="section">
+            <h2>Contact</h2>
+            <div class="contact-card card" id="contact-links"></div>
+        </section>
+    </main>
+
+    <footer class="footer container">
+        <p id="footer-text"></p>
+    </footer>
+
+    <script src="constants.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
