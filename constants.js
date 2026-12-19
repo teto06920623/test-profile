@@ -24,7 +24,6 @@ const PORTFOLIO_CONFIG = {
     "Automation"
   ],
 
-  // أي مشروع تضيفه أو تعدّله هنا سيقرأه الـ Workflow تلقائياً عند كل push
   projects: [
     {
       id: "project_1_web",
@@ -49,7 +48,6 @@ const PORTFOLIO_CONFIG = {
     }
   ],
 
-  // لتغطية متطلبات المشروع النهائي (بنود 5 و 6 في السلايد)
   cloudNotes: {
     architectureLines: [
       "GitHub Pages is free for public repositories and requires zero server maintenance.",
