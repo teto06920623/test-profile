@@ -11,7 +11,7 @@ const PORTFOLIO_CONFIG = {
   contact: {
     email: "teto@example.com",
     github: "https://github.com/teto06920623",
-    linkedin: "https://linkedin.com/in/teto06920623",
+    linkedin: "https://www.linkedin.com/in/taha-mohamad-alrefaey-a32bb538b/",
     repoUrl: "https://github.com/teto06920623/test-profile"
   },
 
@@ -49,13 +49,15 @@ const PORTFOLIO_CONFIG = {
   ],
 
   cloudNotes: {
-    architectureLines: [
-      "GitHub Pages is free for public repositories and requires zero server maintenance.",
-      "A VM runs continuously, needs OS patching and firewall setup, and costs money over time.",
-      "For a static HTML/CSS/JS portfolio, GitHub Actions + GitHub Pages is faster, safer, and simpler."
-    ],
-    costAndCleanup: "Cost: $0/month using GitHub Pages and GitHub Actions free tier on a public repository. Clean-up: No VMs, storage disks, or public IPs created."
-  },
+  architectureTitle: "Why GitHub Pages, Not a VM?",
+  architectureLines: [
+    "GitHub Pages is free for public repositories and requires zero server maintenance.",
+    "A VM runs continuously, needs OS patching and firewall setup, and costs money over time.",
+    "For a static HTML/CSS/JS portfolio, GitHub Actions + GitHub Pages is faster, safer, and simpler."
+  ],
+  costTitle: "Cost & Clean-up",
+  costAndCleanup: "Cost: $0/month using GitHub Pages and GitHub Actions free tier on a public repository. Clean-up: No VMs, storage disks, or public IPs created."
+},
 
   paths: {
     wordDir: "data/files/wored",

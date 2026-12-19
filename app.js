@@ -1,42 +1,99 @@
-const cfg = window.PORTFOLIO_CONFIG;
+/* ==========================================================================
+   app.js — Synced with constants.js & deploy.yml (data/manifest.json)
+   ========================================================================== */
 
-const esc = (str) =>
-  String(str ?? "").replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[c]));
+const cfg = window.PORTFOLIO_CONFIG || window.CONFIG || {};
 
-function renderStatic() {
-  document.title = `${cfg.profile.name} | Cloud Portfolio`;
-  document.getElementById("nav-brand").textContent = cfg.profile.name;
-  document.getElementById("avatar").textContent = cfg.profile.initials;
-  document.getElementById("hero-meta").textContent = `${cfg.profile.university} · ${cfg.profile.location}`;
-  document.getElementById("hero-name").textContent = cfg.profile.name;
-  document.getElementById("hero-role").textContent = cfg.profile.role;
-  document.getElementById("hero-bio").textContent = cfg.profile.bio;
-
-  document.getElementById("skills-list").innerHTML = cfg.skills
-    .map((s) => `<span class="tag">${esc(s)}</span>`)
-    .join("");
-
-  document.getElementById("architecture-lines").innerHTML = cfg.cloudNotes.architectureLines
-    .map((line) => `<li>${esc(line)}</li>`)
-    .join("");
-  document.getElementById("cost-note").textContent = cfg.cloudNotes.costAndCleanup;
-
-  const links = [
-    { label: "Email", href: `mailto:${cfg.contact.email}` },
-    { label: "GitHub", href: cfg.contact.github },
-    { label: "LinkedIn", href: cfg.contact.linkedin },
-    { label: "Repository", href: cfg.contact.repoUrl }
-  ];
-  document.getElementById("contact-links").innerHTML = links
-    .map((l) => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)}</a>`)
-    .join("");
-
-  document.getElementById("footer-text").textContent =
-    `© ${new Date().getFullYear()} ${cfg.profile.name} · Deployed via GitHub Actions`;
+function esc(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
+// Same sanitize rule used in deploy.yml so IDs always match manifest.json
+function sanitizeId(value) {
+  return (
+    String(value || "item")
+      .replace(/[^a-zA-Z0-9_\-\.]/g, "_")
+      .replace(/_+/g, "_")
+      .slice(0, 60) || "item"
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Theme Toggle (Dark Pitch-Black/Blue <-> Light)
+   -------------------------------------------------------------------------- */
+function initTheme() {
+  const btn = document.getElementById("theme-toggle");
+  const saved = localStorage.getItem("theme") || "dark";
+  document.documentElement.setAttribute("data-theme", saved);
+
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme") || "dark";
+    const next = current === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("theme", next);
+  });
+}
+
+/* --------------------------------------------------------------------------
+   Profile, Skills & Cloud Notes (Titles + Content from constants.js)
+   -------------------------------------------------------------------------- */
+function renderProfileAndNotes() {
+  const profile = cfg.profile || {};
+  const notes = cfg.cloudNotes || {};
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val) el.textContent = val;
+  };
+
+  setText("nav-brand", profile.name || "Portfolio");
+  setText("profile-name", profile.name);
+  setText("profile-role", profile.role);
+  setText("profile-location", profile.location);
+  setText("profile-bio", profile.bio);
+
+  const avatarEl = document.getElementById("profile-avatar");
+  if (avatarEl && profile.name) {
+    const initials = profile.initials || profile.name.slice(0, 2).toUpperCase();
+    avatarEl.textContent = initials;
+  }
+
+  // Skills
+  const skillsEl = document.getElementById("skills-list");
+  if (skillsEl && Array.isArray(cfg.skills)) {
+    skillsEl.innerHTML = cfg.skills
+      .map((skill) => `<span class="tag">${esc(skill)}</span>`)
+      .join("");
+  }
+
+  // Dynamic Card Titles & Content
+  setText("arch-title", notes.architectureTitle || "Why GitHub Pages, Not a VM?");
+  const archLinesEl = document.getElementById("arch-lines");
+  if (archLinesEl && Array.isArray(notes.architectureLines)) {
+    archLinesEl.innerHTML = notes.architectureLines
+      .map((line) => `<li>${esc(line)}</li>`)
+      .join("");
+  }
+
+  setText("cost-title", notes.costTitle || "Cost & Clean-up");
+  setText("cost-content", notes.costAndCleanup);
+
+  // Footer
+  setText(
+    "footer-text",
+    `© ${new Date().getFullYear()} ${profile.name || "Portfolio"} · Deployed via GitHub Actions & GitHub Pages`
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Projects (Reads data/manifest.json generated by deploy.yml)
+   -------------------------------------------------------------------------- */
 async function renderProjects() {
   let manifest = {};
   try {
@@ -46,47 +103,93 @@ async function renderProjects() {
     manifest = {};
   }
 
-  document.getElementById("project-count").textContent = `${cfg.projects.length} items`;
+  const projects = Array.isArray(cfg.projects) ? cfg.projects : [];
+  const countEl = document.getElementById("project-count");
+  const gridEl = document.getElementById("projects-grid");
+  if (countEl) countEl.textContent = `${projects.length} items`;
+  if (!gridEl) return;
 
-  document.getElementById("projects-grid").innerHTML = cfg.projects.map((proj) => {
-    const safeId = String(proj.id || proj.title).replace(/[^a-zA-Z0-9_\-\.]/g, "_").slice(0, 60);
-    const meta = manifest[safeId] || {};
+  gridEl.innerHTML = projects
+    .map((proj) => {
+      const href = String(proj.url || proj.demoUrl || "").trim();
+      const safeId = sanitizeId(proj.id || proj.title);
+      const meta = manifest[safeId] || {};
 
-    let mediaHtml = `<span>Preview pending next workflow run</span>`;
-    if (meta.screenshot) {
-      mediaHtml = `<img src="${esc(meta.screenshot)}" alt="${esc(proj.title)} screenshot" loading="lazy" />`;
-    } else if (meta.localFile) {
-      mediaHtml = `<span>${esc((meta.type || "FILE").toUpperCase())} saved locally</span>`;
-    }
+      let mediaClass = "project-media";
+      let mediaHtml = `<span>Preview pending next workflow run</span>`;
 
-    const localBtn = meta.localFile
-      ? `<a class="btn primary" href="${esc(meta.localFile)}" target="_blank" rel="noopener">Open Local Copy</a>`
-      : "";
+      if (meta.type === "error") {
+        mediaClass = "project-media is-error";
+        mediaHtml = `<span title="${esc(meta.error || "Archive failed")}">Preview unavailable (check link access)</span>`;
+      } else if (meta.screenshot) {
+        mediaHtml = `<img src="${esc(meta.screenshot)}" alt="${esc(proj.title)} screenshot" loading="lazy" onerror="this.parentElement.innerHTML='<span>Screenshot unavailable</span>'" />`;
+      } else if (meta.localFile) {
+        const labelMap = {
+          word: "WORD",
+          pdf: "PDF",
+          "converted-pdf": `${(meta.sourceExt || "FILE").replace(".", "").toUpperCase()} → PDF`
+        };
+        mediaHtml = `<span>${esc(labelMap[meta.type] || "FILE")} · Archived on GitHub</span>`;
+      }
 
-    const tagsHtml = (proj.tags || [])
-      .map((t) => `<span class="tag">${esc(t)}</span>`)
-      .join("");
+      const actionsHtml = meta.localFile
+        ? `<a class="btn primary" href="${esc(meta.localFile)}" target="_blank" rel="noopener">Open Archived Copy</a>` +
+          (href ? `<a class="btn" href="${esc(href)}" target="_blank" rel="noopener">Original Link</a>` : "")
+        : href
+          ? `<a class="btn primary" href="${esc(href)}" target="_blank" rel="noopener">Open Project</a>`
+          : `<span class="muted">No link provided</span>`;
 
-    return `
-      <article class="card project-card">
-        <div class="project-media">${mediaHtml}</div>
-        <div class="project-body">
-          <h3>${esc(proj.title)}</h3>
-          <p>${esc(proj.description)}</p>
-          <div class="project-tags">${tagsHtml}</div>
-          <div class="project-actions">
-            ${localBtn}
-            <a class="btn" href="${esc(proj.url)}" target="_blank" rel="noopener">Source Link</a>
+      const tagsHtml = (proj.tags || [])
+        .map((t) => `<span class="tag">${esc(t)}</span>`)
+        .join("");
+
+      return `
+        <article class="card project-card">
+          <div class="${mediaClass}">${mediaHtml}</div>
+          <div class="project-body">
+            <h3>${esc(proj.title)}</h3>
+            <p>${esc(proj.description)}</p>
+            <div class="project-tags">${tagsHtml}</div>
+            <div class="project-actions">${actionsHtml}</div>
           </div>
-        </div>
-      </article>
-    `;
-  }).join("");
+        </article>
+      `;
+    })
+    .join("");
 }
 
-document.getElementById("theme-toggle").addEventListener("click", () => {
-  document.body.classList.toggle("light");
-});
+/* --------------------------------------------------------------------------
+   Contact Section
+   -------------------------------------------------------------------------- */
+function renderContact() {
+  const contact = cfg.contact || {};
+  const noteEl = document.getElementById("contact-note");
+  const linksEl = document.getElementById("contact-links");
 
-renderStatic();
-renderProjects();
+  if (noteEl) {
+    noteEl.textContent = contact.note || "Feel free to reach out through any of the channels below.";
+  }
+
+  if (!linksEl) return;
+  const items = [];
+  if (contact.email) items.push({ label: "Email", href: `mailto:${contact.email}` });
+  if (contact.github) items.push({ label: "GitHub", href: contact.github });
+  if (contact.linkedin) items.push({ label: "LinkedIn", href: contact.linkedin });
+
+  linksEl.innerHTML = items
+    .map(
+      (item) =>
+        `<a class="btn" href="${esc(item.href)}" target="_blank" rel="noopener">${esc(item.label)}</a>`
+    )
+    .join("");
+}
+
+/* --------------------------------------------------------------------------
+   Init
+   -------------------------------------------------------------------------- */
+document.addEventListener("DOMContentLoaded", () => {
+  initTheme();
+  renderProfileAndNotes();
+  renderProjects();
+  renderContact();
+});
